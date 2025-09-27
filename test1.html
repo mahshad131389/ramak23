@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>رامک - بازی</title>
+
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+    
+    #gameFrame {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      border: none;
+      z-index: 10;
+      background: transparent;
+    }
+    
+   
+    
+    #triggerImage {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 205;
+      display: block;  
+      width: 300px;
+      height: auto;
+      background: transparent;
+      border: none;
+      pointer-events: none;
+      box-shadow: none;
+    }
+    
+    #mahsolImage {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 205;
+      display: block;  
+      width: 180px;
+      height: auto;
+      background: transparent;
+      border: none;
+      pointer-events: none;
+      box-shadow: none;
+    }
+    
+   
+  </style>
+</head>
+<body>
+
+  <a-scene mindar-image="imageTargetSrc: main.mind;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+    <a-entity id="marker1" mindar-image-target="targetIndex: 0"></a-entity>
+    <a-entity id="marker2" mindar-image-target="targetIndex: 1"></a-entity>
+    <a-entity id="marker3" mindar-image-target="targetIndex: 2"></a-entity>
+    <a-entity id="marker4" mindar-image-target="targetIndex: 3"></a-entity>
+    <a-entity id="marker5" mindar-image-target="targetIndex: 4"></a-entity>
+    <a-entity id="marker6" mindar-image-target="targetIndex: 5"></a-entity>
+    <a-entity id="marker7" mindar-image-target="targetIndex: 6"></a-entity>
+    <a-entity id="marker8" mindar-image-target="targetIndex: 7"></a-entity>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+  </a-scene>
+
+  <iframe id="gameFrame" src=""></iframe>
+  <div id="status">در انتظار شناسایی محصول...</div>
+  <button id="closeButton">×</button>
+  
+  <img id="mahsolImage" src="mahsol.png" alt="محصول" />
+  
+  <img id="triggerImage" src="text.png" alt="راهنما" />
+
+  <div class="debug-info" id="debugInfo"></div>
+
+  <script>
+    const iframe = document.getElementById('gameFrame');
+    const statusDiv = document.getElementById('status');
+    const closeButton = document.getElementById('closeButton');
+    const debugInfo = document.getElementById('debugInfo');
+    const triggerImage = document.getElementById('triggerImage');
+    const mahsolImage = document.getElementById('mahsolImage');
+    
+    const markerUrls = {
+      marker1: "https://ramak.liara.run/first_game/",
+      marker2: "https://ramak.liara.run/second_game/",
+      marker3: "https://ramak.liara.run/third_game/",
+      marker4: "https://ramak.liara.run/fourth_game/",
+      marker5: "https://ramak.liara.run/fifth_game/",
+      marker6: "https://ramak.liara.run/first_game/",
+      marker7: "https://ramak.liara.run/first_game/",
+      marker8: "https://ramak.liara.run/first_game/"
+    };
+
+    let iframeActive = false;
+    let currentMarker = null;
+    let markerTriggered = {}; 
+
+    function updateStatus(message) {
+      statusDiv.textContent = message;
+      console.log(message);
+    }
+
+    function updateDebugInfo(message) {
+      debugInfo.textContent = message;
+      console.log('Debug:', message);
+    }
+
+    window.addEventListener('load', function() {
+      updateDebugInfo('');
+      triggerImage.style.display = 'block';
+      mahsolImage.style.display = 'block';
+    });
+
+    for (let i = 1; i <= 8; i++) {
+      const markerId = `marker${i}`;
+      const markerEl = document.getElementById(markerId);
+      if (!markerEl) {
+        updateDebugInfo(`مارکر ${markerId} یافت نشد`);
+        continue;
+      } 
+      
+      markerEl.addEventListener('targetFound', () => {
+        updateStatus(`محصول ${i} شناسایی شد`);
+        updateDebugInfo(`مارکر ${i} شناسایی شد`);
+
+        triggerImage.style.display = 'none'; 
+        mahsolImage.style.display = 'none';
+        
+        if (!markerTriggered[markerId]) {
+          iframe.src = markerUrls[markerId] || "";
+          iframe.style.display = 'block';
+          iframeActive = true;
+          currentMarker = markerId;
+          closeButton.style.display = 'block';
+          markerTriggered[markerId] = true; 
+          updateStatus(`بارگذاری بازی برای خوراکی... ${i}`);
+        }
+      });
+      
+      markerEl.addEventListener('targetLost', () => {
+        updateDebugInfo(`مارکر ${i} از دست رفت`);
+        if (!iframeActive) {
+          triggerImage.style.display = 'block'; 
+          mahsolImage.style.display = 'block';
+        }
+      });
+    }
+
+    iframe.addEventListener('error', (e) => {
+      updateStatus("خطا در بارگذاری سایت");
+      updateDebugInfo("خطای iframe: " + e.message);
+    });
+
+    iframe.addEventListener('load', () => {
+      updateStatus("خوراکی با موفقیت پیدا شد");
+      updateDebugInfo("Iframe بارگذاری شد");
+    });
+
+    closeButton.addEventListener('click', () => {
+      iframe.style.display = 'none';
+      iframeActive = false;
+      currentMarker = null;
+      closeButton.style.display = 'none';
+      updateStatus("صفحه بسته شد. در انتظار شناسایی محصول...");
+      updateDebugInfo("صفحه بازی بسته شد");
+
+      // نمایش مجدد تصاویر راهنما
+      triggerImage.style.display = 'block'; 
+      mahsolImage.style.display = 'block';
+    });
+  </script>
+
+</body>
+</html>
